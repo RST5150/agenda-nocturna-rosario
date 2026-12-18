@@ -311,7 +311,10 @@ footer{margin-top:24px;color:var(--tenue);font-size:13px;max-width:90ch}
   }
   function estado(txt,err){var e=$('estado');e.textContent=txt;e.className=err?'error':'';if(txt){clearTimeout(estado.t);estado.t=setTimeout(function(){e.textContent=''},6000)}}
   // Vuelve a pedir los datos publicados. Si no hay versión nueva, no toca la pantalla.
+  var enCurso=false;
   function actualizar(manual){
+    if(enCurso) return Promise.resolve();
+    enCurso=true;
     return fetch(noCache('meta.json'),{cache:'no-store'}).then(function(r){return r.json()}).then(function(m){
       if(m.actualizado===ultima){ if(manual) estado('Ya tenés la última versión'); return }
       return fetch(noCache('eventos.json'),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
@@ -327,7 +330,7 @@ footer{margin-top:24px;color:var(--tenue);font-size:13px;max-width:90ch}
     }).catch(function(){
       if(ultima===null){$('panel').innerHTML='<h3>No se pudieron cargar los eventos</h3><p class="sub">Recargá la página para intentarlo de nuevo.</p>'}
       else if(manual){estado('No se pudo actualizar. Probá de nuevo en un rato.',true)}
-    });
+    }).then(function(){enCurso=false});
   }
 
   $('grid').addEventListener('click',function(ev){var b=ev.target.closest('.day');if(!b)return;state.sel=b.dataset.d;var d=parse(state.sel);if(d.y!==state.ym.y||d.m!==state.ym.m){state.ym={y:d.y,m:d.m}}render()});
