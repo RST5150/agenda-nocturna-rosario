@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda nocturna de Rosario</title>
+<meta name="claude:search" content="Calendario mensual con los eventos de la agenda cultural de la Municipalidad de Rosario, pensado para encontrar propuestas de noche. Se filtra por horario nocturno, tipo de lugar (espacio público o cerrado), categoría y texto, y al elegir un día muestra el detalle de cada evento con lugar, costo y enlaces. Estilo de sistema municipal: fondo claro, azul institucional y esquinas rectas. También se conoce como agenda de eventos, cartelera o calendario cultural.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Estética del sistema SIGAP: fondo claro, azul institucional, Raleway + Open Sans, esquinas rectas.
+   Layout: cabecera con marca, tarjetas de resumen, calendario a la izquierda y detalle del día a la derecha. */
+:root{
+  --fondo:#f4f6f8; --panel:#fff; --texto:#363636; --titulo:#0b0c0c; --tenue:#6b6f73;
+  --acento:#0066cc; --acento-oscuro:#004f9e; --celeste:#36b9eb; --borde:#dcdfe2; --campo:#b1b4b6;
+  --ok:#1e7d4f; --aviso:#9a6700; --cerrado:#6b6f73; --suave:#e6f0fa;
+  --font-titulo:Raleway,"Open Sans",sans-serif;
+  --font-cuerpo:"Open Sans",Helvetica,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-cuerpo);font-size:15px;background:var(--fondo);color:var(--texto);line-height:1.45}
+h1,h2,h3{font-family:var(--font-titulo);font-weight:600;color:var(--titulo)}
+a{color:var(--acento)}
+:focus-visible{outline:3px solid var(--celeste);outline-offset:2px}
+
+header{background:#fff;border-bottom:2px solid var(--acento);display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;padding:10px 24px}
+.marca{display:flex;align-items:baseline;gap:8px}
+.marca b{font-family:var(--font-titulo);font-weight:800;font-size:30px;color:var(--acento);letter-spacing:-.5px}
+.marca span{font-family:var(--font-titulo);font-weight:700;font-size:15px;color:var(--celeste)}
+header .fuente{margin-left:auto;font-size:14px;color:var(--tenue)}
+
+main{max-width:1200px;margin:24px auto;padding:0 16px}
+.encabezado h2{font-size:24px;margin:0 0 4px}
+.encabezado p{margin:0 0 16px;color:var(--tenue);max-width:75ch}
+
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px}
+.tarjeta,.panel{background:var(--panel);border:1px solid var(--borde);padding:16px 20px}
+.tarjeta{border-top:4px solid var(--acento)}
+.tarjeta.ok{border-top-color:var(--ok)} .tarjeta.aviso{border-top-color:var(--aviso)} .tarjeta.cerrado{border-top-color:var(--cerrado)}
+.tarjeta .valor{font-family:var(--font-titulo);font-size:34px;font-weight:700;color:var(--titulo);font-variant-numeric:tabular-nums;line-height:1.1}
+.tarjeta .etiqueta{color:var(--tenue);font-size:14px}
+
+.filtros{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;margin-bottom:16px}
+.campo{display:flex;flex-direction:column;gap:4px;min-width:0;border:0;padding:0;margin:0}
+.campo>span,.campo>legend{font-weight:600;color:var(--titulo);font-size:14px;padding:0}
+.grupo{display:flex;flex-wrap:wrap;gap:8px}
+.btn{background:var(--acento);color:#fff;border:2px solid var(--acento);padding:6px 16px;font:600 14px var(--font-cuerpo);cursor:pointer;border-radius:0}
+.btn:hover:not(:disabled){background:var(--acento-oscuro);border-color:var(--acento-oscuro)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.secundario,.btn[aria-pressed="false"]{background:#fff;color:var(--acento)}
+.btn.secundario:hover:not(:disabled),.btn[aria-pressed="false"]:hover{background:var(--suave);border-color:var(--acento)}
+.btn.tipo{display:inline-flex;align-items:center;gap:8px}
+.btn.tipo i{width:10px;height:10px;background:var(--c);display:inline-block}
+.btn.tipo[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}
+.btn.tipo[aria-pressed="true"] i{background:#fff}
+.btn.tipo[aria-pressed="false"]{color:var(--c);border-color:var(--c)}
+.btn.tipo[aria-pressed="false"]:hover{background:var(--suave)}
+input[type=search],select{font:15px var(--font-cuerpo);color:var(--titulo);border:2px solid var(--campo);background:#fff;padding:6px 8px;border-radius:0;min-width:0}
+input[type=search]{width:210px}
+input:focus,select:focus{outline:none;border-color:var(--acento)}
+
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{padding:16px}
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.cal-head h3{font-size:20px;margin:0;flex:1;min-width:150px;text-transform:capitalize}
+.cal-head .btn{padding:5px 14px}
+.count{font-size:13px;color:var(--tenue);width:100%}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;border-top:2px solid var(--acento);border-left:1px solid var(--borde)}
+.dow{font-family:var(--font-titulo);font-size:13px;font-weight:600;color:var(--titulo);text-align:center;padding:6px 0;border-right:1px solid var(--borde);border-bottom:1px solid var(--borde)}
+.day{min-height:104px;border:0;border-right:1px solid var(--borde);border-bottom:1px solid var(--borde);padding:5px;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden;border-radius:0}
+.day.out{background:#f9fafb;color:var(--tenue)}
+.day:hover{background:#f7fafd}
+.day[aria-pressed="true"]{background:var(--suave);box-shadow:inset 0 0 0 2px var(--acento)}
+.day .n{font-weight:600;font-size:13px}
+.day.today .n span{background:var(--acento);color:#fff;padding:0 7px}
+.ev{display:block;font-size:11.5px;line-height:1.25;padding:2px 4px 2px 6px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--titulo)}
+.ev b{font-weight:600;font-variant-numeric:tabular-nums}
+.more{font-size:11px;color:var(--tenue);font-weight:600}
+.dots{display:none;gap:3px;flex-wrap:wrap}
+.dots i{width:7px;height:7px;background:var(--c)}
+@media (max-width:640px){
+  header{padding:10px 16px}
+  header .fuente{margin-left:0}
+  .day{min-height:54px;padding:3px}
+  .day .ev,.day .more{display:none}
+  .dots{display:flex}
+}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--tenue)}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.leyenda i{width:12px;height:12px;background:var(--c)}
+
+.lateral{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media (max-width:900px){.lateral{position:static;max-height:none}}
+.lateral h3{font-size:20px;margin:0 0 2px}
+.lateral h3::first-letter{text-transform:uppercase}
+.sub{color:var(--tenue);margin:0 0 12px;font-size:13px}
+.card{border:1px solid var(--borde);border-left:5px solid var(--c);padding:10px 12px;margin-bottom:12px;background:#fff}
+.card h4{font-family:var(--font-titulo);font-weight:700;font-size:16px;line-height:1.25;margin:0 0 6px;color:var(--titulo)}
+.when{margin:0 0 2px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--acento)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chip{display:inline-block;padding:1px 8px;font-size:12px;font-weight:600;border:1px solid currentColor;white-space:nowrap;color:var(--tenue)}
+.chip.azul{color:var(--acento)}
+.chip.pub{color:var(--c)}
+.where{margin:0;font-size:14px}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--acento);font-weight:600;font-size:14px}
+.desc{white-space:pre-line;font-size:14px;margin:8px 0;max-width:65ch}
+.why{font-size:13px;color:var(--tenue);margin:4px 0}
+.links{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;font-weight:600}
+.empty{color:var(--tenue);padding:12px 0}
+footer{margin-top:24px;color:var(--tenue);font-size:13px;max-width:90ch}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca"><b>agenda</b><span>Eventos nocturnos · Rosario</span></div>
+  <div class="fuente" id="fuente">Fuente: agenda municipal de Rosario</div>
+</header>
+
+<main>
+  <div class="encabezado">
+    <h2>Calendario de eventos</h2>
+    <p>Los eventos de la agenda de Rosario por día. Por defecto se muestran los que empiezan o terminan de noche (después de las 19:00). El color indica si el lugar parece un espacio público.</p>
+  </div>
+
+  <section class="tarjetas" aria-label="Resumen del mes">
+    <div class="tarjeta"><div class="valor" id="k-total">0</div><div class="etiqueta">Eventos en el mes</div></div>
+    <div class="tarjeta ok"><div class="valor" id="k-pub">0</div><div class="etiqueta">En espacio público probable</div></div>
+    <div class="tarjeta aviso"><div class="valor" id="k-dud">0</div><div class="etiqueta">Lugar dudoso</div></div>
+    <div class="tarjeta cerrado"><div class="valor" id="k-cer">0</div><div class="etiqueta">En lugar cerrado</div></div>
+  </section>
+
+  <section class="filtros" aria-label="Filtros">
+    <div class="campo">
+      <span id="l-hor">Horario</span>
+      <div class="grupo" role="group" aria-labelledby="l-hor">
+        <button type="button" class="btn" data-hor="noct" aria-pressed="true">Nocturnos</button>
+        <button type="button" class="btn" data-hor="todos" aria-pressed="false">Todos</button>
+      </div>
+    </div>
+    <fieldset class="campo">
+      <legend>Lugar</legend>
+      <div class="grupo">
+        <button type="button" class="btn tipo" data-pub="probable" aria-pressed="true" style="--c:var(--ok)"><i></i>Espacio público</button>
+        <button type="button" class="btn tipo" data-pub="dudoso" aria-pressed="true" style="--c:var(--aviso)"><i></i>Dudoso</button>
+        <button type="button" class="btn tipo" data-pub="no" aria-pressed="true" style="--c:var(--cerrado)"><i></i>Lugar cerrado</button>
+      </div>
+    </fieldset>
+    <label class="campo"><span>Categoría</span>
+      <select id="cat"><option value="">Todas</option></select>
+    </label>
+    <label class="campo"><span>Buscar</span>
+      <input id="q" type="search" placeholder="Título o lugar">
+    </label>
+  </section>
+
+  <div class="layout">
+    <section class="panel" aria-label="Calendario">
+      <div class="cal-head">
+        <button class="btn secundario" id="prev" type="button" aria-label="Mes anterior">‹</button>
+        <h3 id="mes" aria-live="polite"></h3>
+        <button class="btn secundario" id="hoy" type="button">Hoy</button>
+        <button class="btn secundario" id="next" type="button" aria-label="Mes siguiente">›</button>
+        <div class="count" id="count"></div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="leyenda">
+        <span style="--c:var(--ok)"><i></i>Espacio público probable</span>
+        <span style="--c:var(--aviso)"><i></i>Dudoso</span>
+        <span style="--c:var(--cerrado)"><i></i>Lugar cerrado</span>
+      </div>
+    </section>
+
+    <aside class="panel lateral" aria-label="Detalle del día" id="panel"></aside>
+  </div>
+
+  <footer>
+    La clasificación de "espacio público" es una estimación a partir del nombre del lugar y no figura en la agenda oficial. Confirmá fecha, horario y clima en la ficha de cada evento antes de salir.
+  </footer>
+</main>
+
+<script>
+(function(){
+  var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  var COLOR={probable:'var(--ok)',dudoso:'var(--aviso)',no:'var(--cerrado)'};
+  var PUBTXT={probable:'Espacio público probable',dudoso:'Lugar dudoso',no:'Lugar cerrado'};
+  var NOCTXT={si:'Nocturno',parcial:'Termina de noche'};
+  var all=[], byDate={}, state={hor:'noct',pub:{probable:true,dudoso:true,no:true},cat:'',q:'',ym:null,sel:null,minYm:null,maxYm:null};
+  var $=function(id){return document.getElementById(id)};
+
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function safeUrl(u){return /^https?:\/\//i.test(u||'')?esc(u):''}
+  function iso(y,m,d){return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+  function parse(s){var p=s.split('-');return {y:+p[0],m:+p[1],d:+p[2]}}
+  function hh(h){if(h==null)return '';var H=Math.floor(h),M=Math.round((h-H)*60);return String(H%24).padStart(2,'0')+':'+String(M).padStart(2,'0')}
+  function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}
+  function cmpYm(a,b){return (a.y*12+a.m)-(b.y*12+b.m)}
+
+  function passes(e){
+    if(state.hor==='noct' && !(e.nocturno==='si'||e.nocturno==='parcial')) return false;
+    if(!state.pub[e.publico]) return false;
+    if(state.cat && (e.categoria||'').split('; ').indexOf(state.cat)<0) return false;
+    if(state.q){var t=norm(e.titulo+' '+e.lugar+' '+e.direccion); if(t.indexOf(norm(state.q))<0) return false}
+    return true;
+  }
+  function eventsOn(d){
+    var list=(byDate[d]||[]).filter(passes);
+    list.sort(function(a,b){return (a.hora==null?99:a.hora)-(b.hora==null?99:b.hora)||a.titulo.localeCompare(b.titulo)});
+    return list;
+  }
+
+  function renderCal(){
+    var p=state.ym, first=new Date(p.y,p.m-1,1);
+    var start=(first.getDay()+6)%7;
+    var dim=new Date(p.y,p.m,0).getDate();
+    $('mes').textContent=MESES[p.m-1]+' '+p.y;
+    var html='';
+    ['L','M','X','J','V','S','D'].forEach(function(x){html+='<div class="dow" aria-hidden="true">'+x+'</div>'});
+    var today=new Date(), todayIso=iso(today.getFullYear(),today.getMonth()+1,today.getDate());
+    var seen={};
+    for(var i=0;i<Math.ceil((start+dim)/7)*7;i++){
+      var cur=new Date(p.y,p.m-1,i-start+1), ds=iso(cur.getFullYear(),cur.getMonth()+1,cur.getDate());
+      var out=cur.getMonth()!==p.m-1, evs=eventsOn(ds);
+      if(!out) evs.forEach(function(e){seen[e.id]=e});
+      var label=cur.getDate()+' de '+MESES[cur.getMonth()]+', '+evs.length+' eventos';
+      html+='<button type="button" class="day'+(out?' out':'')+(ds===todayIso?' today':'')+'" data-d="'+ds+'" aria-pressed="'+(state.sel===ds)+'" aria-label="'+esc(label)+'"><span class="n"><span>'+cur.getDate()+'</span></span>';
+      evs.slice(0,3).forEach(function(e){html+='<span class="ev" style="--c:'+COLOR[e.publico]+'">'+(e.hora!=null?'<b>'+hh(e.hora)+'</b> ':'')+esc(e.titulo)+'</span>'});
+      if(evs.length>3) html+='<span class="more">+'+(evs.length-3)+' más</span>';
+      if(evs.length){html+='<span class="dots">';evs.slice(0,6).forEach(function(e){html+='<i style="--c:'+COLOR[e.publico]+'"></i>'});html+='</span>'}
+      html+='</button>';
+    }
+    $('grid').innerHTML=html;
+    var ids=Object.keys(seen), c={probable:0,dudoso:0,no:0};
+    ids.forEach(function(k){c[seen[k].publico]++});
+    $('k-total').textContent=ids.length; $('k-pub').textContent=c.probable; $('k-dud').textContent=c.dudoso; $('k-cer').textContent=c.no;
+    $('count').textContent='Con los filtros actuales. Un evento de varios días cuenta una sola vez.';
+    $('prev').disabled=cmpYm(state.ym,state.minYm)<=0;
+    $('next').disabled=cmpYm(state.ym,state.maxYm)>=0;
+  }
+
+  function card(e){
+    var link=safeUrl(e.url), como=safeUrl(e.como), mapa=safeUrl(e.mapa);
+    var web=(e.web||'').split(/\s+/).filter(Boolean).map(function(w){var u=/^https?:/i.test(w)?w:'https://'+w;return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(w.replace(/^https?:\/\//,''))+'</a>'}).join(' ');
+    var s='<article class="card" style="--c:'+COLOR[e.publico]+'">';
+    s+='<p class="when">'+esc(e.horario||'Horario sin informar')+'</p>';
+    s+='<h4>'+esc(e.titulo)+'</h4><div class="meta">';
+    if(NOCTXT[e.nocturno]) s+='<span class="chip azul">'+NOCTXT[e.nocturno]+'</span>';
+    s+='<span class="chip pub">'+PUBTXT[e.publico]+'</span>';
+    if(e.categoria) s+='<span class="chip">'+esc(e.categoria.split('; ')[0])+'</span>';
+    if(e.costo) s+='<span class="chip">'+esc(e.costo)+'</span>';
+    s+='</div>';
+    if(e.lugar||e.direccion) s+='<p class="where"><b>'+esc(e.lugar||'Lugar a confirmar')+'</b>'+(e.direccion?'<br>'+esc(e.direccion):'')+'</p>';
+    s+='<details><summary>Más detalles</summary>';
+    s+='<p class="why">Período: '+esc(e.periodo||'')+(e.dias?' · '+esc(e.dias):'')+'</p>';
+    if(e.descripcion) s+='<p class="desc">'+esc(e.descripcion)+'</p>';
+    s+='<p class="why">Por qué el lugar figura así: '+esc(e.motivo)+'</p>';
+    s+='<div class="links">'+(link?'<a href="'+link+'" target="_blank" rel="noopener">Ficha oficial</a>':'')+(como?'<a href="'+como+'" target="_blank" rel="noopener">Cómo llegar</a>':'')+(mapa?'<a href="'+mapa+'" target="_blank" rel="noopener">Ver mapa</a>':'')+web+'</div>';
+    s+='</details></article>';
+    return s;
+  }
+  function renderPanel(){
+    var ds=state.sel, p=$('panel');
+    if(!ds){p.innerHTML='<h3>Elegí un día</h3><p class="sub">Tocá un día del calendario para ver sus eventos.</p>';return}
+    var d=parse(ds), dt=new Date(d.y,d.m-1,d.d), evs=eventsOn(ds);
+    var h='<h3>'+DIAS[dt.getDay()]+' '+d.d+' de '+MESES[d.m-1]+'</h3><p class="sub">'+evs.length+(evs.length===1?' evento':' eventos')+'</p>';
+    if(!evs.length) h+='<p class="empty">No hay eventos para este día con los filtros actuales. Probá con "Todos" en el horario o activá más tipos de lugar.</p>';
+    evs.forEach(function(e){h+=card(e)});
+    p.innerHTML=h;
+  }
+  function render(){renderCal();renderPanel()}
+
+  function setup(){
+    var cats={};
+    all.forEach(function(e){(e.categoria||'').split('; ').forEach(function(c){if(c)cats[c]=1});
+      e.fechas.forEach(function(d){(byDate[d]=byDate[d]||[]).push(e)})});
+    var sel=$('cat'); Object.keys(cats).sort().forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)});
+    var dates=Object.keys(byDate).sort();
+    var a=parse(dates[0]), b=parse(dates[dates.length-1]);
+    state.minYm={y:a.y,m:a.m}; state.maxYm={y:b.y,m:b.m};
+    var t=new Date(), ti=iso(t.getFullYear(),t.getMonth()+1,t.getDate());
+    var startIso=(ti>=dates[0]&&ti<=dates[dates.length-1])?ti:dates[0];
+    var s=parse(startIso); state.ym={y:s.y,m:s.m}; state.sel=startIso;
+    render();
+  }
+
+  $('grid').addEventListener('click',function(ev){var b=ev.target.closest('.day');if(!b)return;state.sel=b.dataset.d;var d=parse(state.sel);if(d.y!==state.ym.y||d.m!==state.ym.m){state.ym={y:d.y,m:d.m}}render()});
+  $('prev').addEventListener('click',function(){var m=state.ym;state.ym=m.m===1?{y:m.y-1,m:12}:{y:m.y,m:m.m-1};render()});
+  $('next').addEventListener('click',function(){var m=state.ym;state.ym=m.m===12?{y:m.y+1,m:1}:{y:m.y,m:m.m+1};render()});
+  $('hoy').addEventListener('click',function(){var t=new Date();var ds=iso(t.getFullYear(),t.getMonth()+1,t.getDate());
+    var ym={y:t.getFullYear(),m:t.getMonth()+1};
+    if(cmpYm(ym,state.minYm)<0)ym=state.minYm; if(cmpYm(ym,state.maxYm)>0)ym=state.maxYm;
+    state.ym=ym; state.sel=(ym.y===t.getFullYear()&&ym.m===t.getMonth()+1)?ds:iso(ym.y,ym.m,1); render()});
+  document.querySelectorAll('[data-hor]').forEach(function(b){b.addEventListener('click',function(){
+    state.hor=b.dataset.hor;document.querySelectorAll('[data-hor]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});render()})});
+  document.querySelectorAll('[data-pub]').forEach(function(b){b.addEventListener('click',function(){
+    var k=b.dataset.pub;state.pub[k]=!state.pub[k];b.setAttribute('aria-pressed',state.pub[k]);render()})});
+  $('cat').addEventListener('change',function(){state.cat=this.value;render()});
+  $('q').addEventListener('input',function(){state.q=this.value.trim();render()});
+
+  fetch('meta.json').then(function(r){return r.json()}).then(function(m){
+    var f=new Date(m.actualizado);
+    if(!isNaN(f)) \fuente.textContent='Fuente: agenda municipal de Rosario · actualizado el '+f.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
+  }).catch(function(){});
+  fetch('eventos.json').then(function(r){return r.json()}).then(function(d){all=d;setup()}).catch(function(){
+    $('panel').innerHTML='<h3>No se pudieron cargar los eventos</h3><p class="sub">Recargá la página para intentarlo de nuevo.</p>';
+  });
+})();
+</script>
+</body>
+</html>

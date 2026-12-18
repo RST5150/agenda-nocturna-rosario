@@ -1,0 +1,42 @@
+name: Actualizar y publicar agenda
+
+on:
+  schedule:
+    - cron: '0 9 * * *'   # todos los días a las 06:00 hora de Argentina
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraer eventos de rosario.gob.ar
+        shell: powershell
+        run: ./scripts/scrape.ps1
+      - name: Clasificar y generar eventos.json
+        shell: powershell
+        run: ./scripts/export.ps1
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
