@@ -303,7 +303,7 @@ footer{margin-top:24px;color:var(--tenue);font-size:13px;max-width:90ch}
 
   fetch('meta.json').then(function(r){return r.json()}).then(function(m){
     var f=new Date(m.actualizado);
-    if(!isNaN(f)) \fuente.textContent='Fuente: agenda municipal de Rosario · actualizado el '+f.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
+    if(!isNaN(f)) $('fuente').textContent='Fuente: agenda municipal de Rosario · actualizado el '+f.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
   }).catch(function(){});
   fetch('eventos.json').then(function(r){return r.json()}).then(function(d){all=d;setup()}).catch(function(){
     $('panel').innerHTML='<h3>No se pudieron cargar los eventos</h3><p class="sub">Recargá la página para intentarlo de nuevo.</p>';
