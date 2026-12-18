@@ -29,10 +29,7 @@ header{background:#fff;border-bottom:2px solid var(--acento);display:flex;flex-w
 .marca{display:flex;align-items:baseline;gap:8px}
 .marca b{font-family:var(--font-titulo);font-weight:800;font-size:30px;color:var(--acento);letter-spacing:-.5px}
 .marca span{font-family:var(--font-titulo);font-weight:700;font-size:15px;color:var(--celeste)}
-header .fuente{margin-left:auto;font-size:14px;color:var(--tenue);display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
-header .fuente .btn{padding:3px 12px}
-#estado{font-weight:600;color:var(--ok)}
-#estado.error{color:#c0281e}
+header .fuente{margin-left:auto;font-size:14px;color:var(--tenue)}
 
 main{max-width:1200px;margin:24px auto;padding:0 16px}
 .encabezado h2{font-size:24px;margin:0 0 4px}
@@ -120,11 +117,7 @@ footer{margin-top:24px;color:var(--tenue);font-size:13px;max-width:90ch}
 <body>
 <header>
   <div class="marca"><b>agenda</b><span>Eventos nocturnos · Rosario</span></div>
-  <div class="fuente">
-    <span id="fuente">Fuente: agenda municipal de Rosario</span>
-    <button class="btn secundario" id="refrescar" type="button">Actualizar datos</button>
-    <span id="estado" role="status"></span>
-  </div>
+  <div class="fuente" id="fuente">Fuente: agenda municipal de Rosario</div>
 </header>
 
 <main>
@@ -280,57 +273,18 @@ footer{margin-top:24px;color:var(--tenue);font-size:13px;max-width:90ch}
   }
   function render(){renderCal();renderPanel()}
 
-  // Reconstruye los índices a partir de los datos, sin tocar filtros, mes ni día elegidos.
-  function indexar(d){
-    all=d; byDate={};
+  function setup(){
     var cats={};
     all.forEach(function(e){(e.categoria||'').split('; ').forEach(function(c){if(c)cats[c]=1});
-      e.fechas.forEach(function(x){(byDate[x]=byDate[x]||[]).push(e)})});
-    var sel=$('cat'), actual=state.cat;
-    sel.length=1;
-    Object.keys(cats).sort().forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)});
-    if(actual&&cats[actual]){sel.value=actual}else{state.cat='';sel.value=''}
+      e.fechas.forEach(function(d){(byDate[d]=byDate[d]||[]).push(e)})});
+    var sel=$('cat'); Object.keys(cats).sort().forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)});
     var dates=Object.keys(byDate).sort();
     var a=parse(dates[0]), b=parse(dates[dates.length-1]);
     state.minYm={y:a.y,m:a.m}; state.maxYm={y:b.y,m:b.m};
-    return dates;
-  }
-  function setup(d){
-    var dates=indexar(d);
     var t=new Date(), ti=iso(t.getFullYear(),t.getMonth()+1,t.getDate());
     var startIso=(ti>=dates[0]&&ti<=dates[dates.length-1])?ti:dates[0];
     var s=parse(startIso); state.ym={y:s.y,m:s.m}; state.sel=startIso;
     render();
-  }
-
-  var ultima=null; // marca de la última actualización cargada (meta.json)
-  function noCache(u){return u+'?t='+Date.now()}
-  function ponerFecha(m){
-    var f=new Date(m.actualizado);
-    if(!isNaN(f)) $('fuente').textContent='Fuente: agenda municipal de Rosario · actualizado el '+f.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'})+', '+f.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
-  }
-  function estado(txt,err){var e=$('estado');e.textContent=txt;e.className=err?'error':'';if(txt){clearTimeout(estado.t);estado.t=setTimeout(function(){e.textContent=''},6000)}}
-  // Vuelve a pedir los datos publicados. Si no hay versión nueva, no toca la pantalla.
-  var enCurso=false;
-  function actualizar(manual){
-    if(enCurso) return Promise.resolve();
-    enCurso=true;
-    return fetch(noCache('meta.json'),{cache:'no-store'}).then(function(r){return r.json()}).then(function(m){
-      if(m.actualizado===ultima){ if(manual) estado('Ya tenés la última versión'); return }
-      return fetch(noCache('eventos.json'),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-        var primera=(ultima===null);
-        ultima=m.actualizado; ponerFecha(m);
-        if(primera){setup(d)}else{
-          indexar(d);
-          if(cmpYm(state.ym,state.minYm)<0)state.ym=state.minYm;
-          if(cmpYm(state.ym,state.maxYm)>0)state.ym=state.maxYm;
-          render(); estado('Datos actualizados');
-        }
-      });
-    }).catch(function(){
-      if(ultima===null){$('panel').innerHTML='<h3>No se pudieron cargar los eventos</h3><p class="sub">Recargá la página para intentarlo de nuevo.</p>'}
-      else if(manual){estado('No se pudo actualizar. Probá de nuevo en un rato.',true)}
-    }).then(function(){enCurso=false});
   }
 
   $('grid').addEventListener('click',function(ev){var b=ev.target.closest('.day');if(!b)return;state.sel=b.dataset.d;var d=parse(state.sel);if(d.y!==state.ym.y||d.m!==state.ym.m){state.ym={y:d.y,m:d.m}}render()});
@@ -347,12 +301,13 @@ footer{margin-top:24px;color:var(--tenue);font-size:13px;max-width:90ch}
   $('cat').addEventListener('change',function(){state.cat=this.value;render()});
   $('q').addEventListener('input',function(){state.q=this.value.trim();render()});
 
-  $('refrescar').addEventListener('click',function(){var b=this;b.disabled=true;estado('');actualizar(true).then(function(){b.disabled=false})});
-  // Actualización automática: al volver a la pestaña y cada 30 minutos con la pestaña abierta.
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)actualizar(false)});
-  setInterval(function(){if(!document.hidden)actualizar(false)},30*60*1000);
-
-  actualizar(false);
+  fetch('meta.json').then(function(r){return r.json()}).then(function(m){
+    var f=new Date(m.actualizado);
+    if(!isNaN(f)) $('fuente').textContent='Fuente: agenda municipal de Rosario · actualizado el '+f.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
+  }).catch(function(){});
+  fetch('eventos.json').then(function(r){return r.json()}).then(function(d){all=d;setup()}).catch(function(){
+    $('panel').innerHTML='<h3>No se pudieron cargar los eventos</h3><p class="sub">Recargá la página para intentarlo de nuevo.</p>';
+  });
 })();
 </script>
 </body>
